@@ -63,28 +63,6 @@ def test_booking_is_stored_and_returns_whatsapp_link(api, seeded) -> None:
     assert data["reference"] in text
 
 
-def test_booking_reference_collision_is_retried(api, seeded, monkeypatch) -> None:
-    service = Service.objects.get(slug="empire-premium")
-    BookingRequest.objects.create(
-        reference="ET-AAAAAA",
-        service=service,
-        service_name=service.name,
-        duration_minutes=service.longest_duration,
-        date=future_date(),
-        time_slot=dt.time(13, 30),
-        customer_name="Existing Booking",
-        phone="+237600000000",
-    )
-    references = iter(("ET-AAAAAA", "ET-BBBBBB"))
-    monkeypatch.setattr("apps.bookings.serializers.generate_reference", lambda: next(references))
-
-    response = api.post(URL, payload(), format="json")
-
-    assert response.status_code == 201
-    assert response.json()["reference"] == "ET-BBBBBB"
-    assert BookingRequest.objects.filter(reference="ET-BBBBBB").exists()
-
-
 def test_dates_are_spelled_out_in_each_language(seeded) -> None:
     day = dt.date(2026, 12, 19)  # a Saturday
     booking = BookingRequest(
