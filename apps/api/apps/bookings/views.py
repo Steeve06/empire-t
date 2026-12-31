@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 # Keeps both endpoints in sync with the language in which the schema is generated.
 
+
 @extend_schema(
     parameters=[LANG_PARAMETER],
     request=BookingCreateSerializer,
