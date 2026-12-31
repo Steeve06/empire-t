@@ -1,5 +1,5 @@
 # Runtime dependencies (pinned). Update deliberately, then run `make test` and `pip-audit`.
-Django==5.2.20
+Django==5.2.18
 djangorestframework==3.18.2
 django-environ==0.14.0
 django-filter==25.1

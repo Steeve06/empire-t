@@ -6,12 +6,10 @@ edits in the admin are never overwritten. ``--force`` resets seeded rows to the 
 
 from __future__ import annotations
 
-import datetime as dt
 from typing import Any
 
 from django.core.management.base import BaseCommand, CommandParser
 from django.db import models, transaction
-from django.utils import timezone
 
 from apps.careers.models import JobOpening
 from apps.catalog.models import Service, ServiceCategory, Supplement
@@ -117,7 +115,6 @@ class Command(BaseCommand):
 
     def _seed_site_settings(self) -> None:
         values: dict[str, Any] = dict(data.SITE)
-        values["recruitment_deadline"] = timezone.localdate() + dt.timedelta(days=30)
         for field_name, text in data.SITE_TRANSLATED.items():
             values.update(translated(field_name, text))
         values["signature_service"] = Service.objects.get(slug=data.SIGNATURE_SERVICE_SLUG)
