@@ -36,11 +36,11 @@ class BookingCreateView(generics.CreateAPIView[BookingRequest]):
 
     # Validates the incoming data and saves the booking
     serializer_class = BookingCreateSerializer
-    
+
     # Throttling to prevent abuse of the booking endpoint
     throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "bookings"
-    
+
     # Shop settings (hours, WhatsApp number), loaded on each request in create()
     site: SiteSettings
 
@@ -54,8 +54,15 @@ class BookingCreateView(generics.CreateAPIView[BookingRequest]):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         booking = serializer.save()
-        logger.info("Booking request %s created (%s)", booking.reference, booking.service_name) # only log the reference and service name, not the personal data
-        data = BookingCreatedSerializer(booking, context=self.get_serializer_context()).data 
+        logger.info(
+            "Booking request %s created (%s)",
+            booking.reference,
+            booking.service_name,
+        )
+        data = BookingCreatedSerializer(
+            booking,
+            context=self.get_serializer_context(),
+        ).data
         return Response(data, status=status.HTTP_201_CREATED)
 
 
@@ -69,7 +76,7 @@ class AvailableSlotsView(APIView):
         ],
         responses=AvailableSlotsSerializer,
     )
-    # Validates the url parameters and returns the available slots after 60 seconds of caching as time passes.
+    # Validates URL parameters and returns available slots after 60 seconds of caching.
     def get(self, request: Request) -> Response:
         query = AvailableSlotsQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
