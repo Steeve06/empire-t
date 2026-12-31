@@ -24,6 +24,8 @@ from .services import available_slots
 
 logger = logging.getLogger(__name__)
 
+# Keeps both endpoints in sync with the language in which the schema is generated.
+
 
 @extend_schema(
     parameters=[LANG_PARAMETER],
@@ -33,21 +35,35 @@ logger = logging.getLogger(__name__)
 class BookingCreateView(generics.CreateAPIView[BookingRequest]):
     """Store a booking request and return the prefilled WhatsApp link to the shop."""
 
+    # Validates the incoming data and saves the booking
     serializer_class = BookingCreateSerializer
+
+    # Throttling to prevent abuse of the booking endpoint
     throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "bookings"
+
+    # Shop settings (hours, WhatsApp number), loaded on each request in create()
     site: SiteSettings
 
+    # Collect opening hours and WhatsApp number from the shop settings to include in the link.
     def get_serializer_context(self) -> dict[str, Any]:
         return {**super().get_serializer_context(), "site": self.site}
 
+    # Validates the form data, if invalid return error
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         self.site = require_site_settings()
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         booking = serializer.save()
-        logger.info("Booking request %s created (%s)", booking.reference, booking.service_name)
-        data = BookingCreatedSerializer(booking, context=self.get_serializer_context()).data
+        logger.info(
+            "Booking request %s created (%s)",
+            booking.reference,
+            booking.service_name,
+        )
+        data = BookingCreatedSerializer(
+            booking,
+            context=self.get_serializer_context(),
+        ).data
         return Response(data, status=status.HTTP_201_CREATED)
 
 
@@ -61,6 +77,7 @@ class AvailableSlotsView(APIView):
         ],
         responses=AvailableSlotsSerializer,
     )
+    # Validates URL parameters and returns available slots after 60 seconds of caching.
     def get(self, request: Request) -> Response:
         query = AvailableSlotsQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
