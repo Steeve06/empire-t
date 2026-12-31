@@ -28,6 +28,7 @@ def test_seed_loads_everything_once() -> None:
     assert site.signature_service is not None
     assert site.signature_service.slug == "empire-premium"
     assert site.whatsapp_number == "+237653147512"
+    assert site.recruitment_open
 
     assert "0 created" in run("seed")
     assert Service.objects.count() == 23
