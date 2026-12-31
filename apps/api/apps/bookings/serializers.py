@@ -4,6 +4,7 @@ import datetime as dt
 from typing import Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
 from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
@@ -13,7 +14,7 @@ from apps.core.fields import HoneypotSerializerMixin
 from apps.core.models import SiteSettings
 from apps.core.validators import normalize_phone
 
-from .models import BookingChannel, BookingRequest
+from .models import BookingChannel, BookingRequest, generate_reference
 from .services import available_slots, bookable_dates, shop_whatsapp_url
 
 
@@ -80,14 +81,24 @@ class BookingCreateSerializer(HoneypotSerializerMixin, serializers.ModelSerializ
 
     def create(self, validated_data: dict[str, Any]) -> BookingRequest:
         service: Service = validated_data["service"]
-        return BookingRequest.objects.create(
-            **validated_data,
-            service_name=service.name,
-            price_snapshot=service.price,
-            price_is_from=service.price_is_from,
-            duration_minutes=service.longest_duration,
-            locale=translation.get_language() or "fr",
-        )
+        for _attempt in range(10):
+            reference = generate_reference()
+            try:
+                with transaction.atomic():
+                    return BookingRequest.objects.create(
+                        **validated_data,
+                        reference=reference,
+                        service_name=service.name,
+                        price_snapshot=service.price,
+                        price_is_from=service.price_is_from,
+                        duration_minutes=service.longest_duration,
+                        locale=translation.get_language() or "fr",
+                    )
+            except IntegrityError:
+                if not BookingRequest.objects.filter(reference=reference).exists():
+                    raise
+                continue
+        raise IntegrityError("Could not generate a unique booking reference")
 
 
 class BookingCreatedSerializer(serializers.ModelSerializer[BookingRequest]):
