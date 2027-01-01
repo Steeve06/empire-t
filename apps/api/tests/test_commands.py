@@ -1,9 +1,12 @@
+import datetime as dt
 from io import StringIO
 
 import pytest
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.test import override_settings
+from django.utils import timezone
 
 from apps.careers.models import JobOpening
 from apps.catalog.models import Service, ServiceCategory, Supplement
@@ -28,10 +31,18 @@ def test_seed_loads_everything_once() -> None:
     assert site.signature_service is not None
     assert site.signature_service.slug == "empire-premium"
     assert site.whatsapp_number == "+237653147512"
-    assert site.recruitment_open
+    assert site.recruitment_deadline == dt.date(2026, 11, 15)
 
     assert "0 created" in run("seed")
     assert Service.objects.count() == 23
+
+
+@override_settings(SEED_OPEN_RECRUITMENT=True)
+def test_seed_keeps_recruitment_open_in_development() -> None:
+    run("seed")
+    site = SiteSettings.objects.get()
+    assert site.recruitment_deadline == timezone.localdate() + dt.timedelta(days=30)
+    assert site.recruitment_open
 
 
 def test_seed_never_overwrites_owner_edits() -> None:

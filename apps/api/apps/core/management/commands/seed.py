@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandParser
 from django.db import models, transaction
 from django.utils import timezone
@@ -117,7 +118,8 @@ class Command(BaseCommand):
 
     def _seed_site_settings(self) -> None:
         values: dict[str, Any] = dict(data.SITE)
-        values["recruitment_deadline"] = timezone.localdate() + dt.timedelta(days=30)
+        if settings.SEED_OPEN_RECRUITMENT:
+            values["recruitment_deadline"] = timezone.localdate() + dt.timedelta(days=30)
         for field_name, text in data.SITE_TRANSLATED.items():
             values.update(translated(field_name, text))
         values["signature_service"] = Service.objects.get(slug=data.SIGNATURE_SERVICE_SLUG)

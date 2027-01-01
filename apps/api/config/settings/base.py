@@ -194,6 +194,8 @@ EMAIL_TIMEOUT = 15
 API_CACHE_TIMEOUT = env.int("API_CACHE_TIMEOUT", default=60 * 60)
 API_HTTP_MAX_AGE = env.int("API_HTTP_MAX_AGE", default=60)
 ADMIN_URL_BASE = env("ADMIN_URL_BASE", default="http://localhost:8000")
+# Development only: `seed` sets a future recruitment deadline so the careers page stays visible
+SEED_OPEN_RECRUITMENT = False
 
 LOGGING: dict[str, Any] = {
     "version": 1,
